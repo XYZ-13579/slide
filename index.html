@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>声のスライド</title>
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.0/math.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            background: #000;
+            color: #fff;
+            font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+            height: 100vh;
+            overflow: hidden;
+            letter-spacing: .06em;
+            font-feature-settings: "palt"
+        }
+
+        #view {
+            position: fixed;
+            inset: 0 0 64px
+        }
+
+        #stage {
+            position: absolute;
+            width: 1600px;
+            height: 900px;
+            left: 50%;
+            top: 50%;
+            transform-origin: 0 0
+        }
+
+        #title {
+            position: absolute;
+            left: 112px;
+            top: 70px;
+            width: 1376px;
+            height: 170px;
+            display: flex;
+            align-items: flex-end;
+            font-weight: 500;
+            font-size: 64px;
+            line-height: 1.35
+        }
+
+        #rule {
+            position: absolute;
+            left: 112px;
+            top: 270px;
+            width: 1376px;
+            height: 1px;
+            background: #fff;
+            opacity: .5;
+            transform-origin: left
+        }
+
+        #lead {
+            position: absolute;
+            left: 112px;
+            top: 298px;
+            width: 1376px;
+            height: 90px;
+            overflow: hidden;
+            line-height: 1.7
+        }
+
+        .thesis #lead {
+            top: 370px;
+            height: 420px
+        }
+
+        .b {
+            position: absolute;
+            overflow: hidden;
+            padding: 20px 40px 0 0;
+            line-height: 1.85;
+            border-top: 1px solid transparent
+        }
+
+        .b.live {
+            border-top-color: #ffffff40
+        }
+
+        h2 {
+            font-weight: 500;
+            font-size: 1.3em;
+            margin-bottom: .6em
+        }
+
+        li {
+            list-style: none;
+            margin-bottom: .35em;
+            padding-left: 1.6em;
+            position: relative
+        }
+
+        li:before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: .9em;
+            width: .8em;
+            height: 1px;
+            background: #fff
+        }
+
+        li:not(:has(.on)):before {
+            opacity: 0
+        }
+
+        strong {
+            font-weight: 500;
+            border-bottom: 1px solid #ffffff70
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse
+        }
+
+        td {
+            padding: .4em 1em .4em 0;
+            border-bottom: 1px solid #ffffff30;
+            vertical-align: top
+        }
+
+        .steps ol {
+            display: flex;
+            gap: 40px;
+            counter-reset: s
+        }
+
+        .steps li {
+            flex: 1;
+            padding: 2.8em 0 0;
+            counter-increment: s
+        }
+
+        .steps li:before {
+            content: counter(s);
+            top: 0;
+            width: auto;
+            height: auto;
+            background: none;
+            font-size: 1.4em
+        }
+
+        .fig {
+            display: block;
+            font-size: 4.5em;
+            line-height: 1.2
+        }
+
+        pre {
+            white-space: pre-wrap;
+            font-size: .8em
+        }
+
+        .c {
+            opacity: 0;
+            transition: opacity .35s
+        }
+
+        .c.on {
+            opacity: 1
+        }
+
+        .c.cur {
+            animation: blink 1s steps(1) infinite
+        }
+
+        @keyframes blink {
+            0% {
+                box-shadow: 2px 0 0 #fff
+            }
+
+            50% {
+                box-shadow: none
+            }
+        }
+
+        #bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 64px;
+            display: flex;
+            gap: 24px;
+            align-items: center;
+            padding: 0 24px;
+            font-size: 13px
+        }
+
+        button,
+        input {
+            font: inherit;
+            letter-spacing: inherit;
+            color: #fff;
+            background: #000;
+            border: 0;
+            padding: 8px 0
+        }
+
+        input {
+            border-bottom: 1px solid #ffffff50;
+            width: min(26vw, 300px)
+        }
+
+        button {
+            cursor: pointer;
+            white-space: nowrap
+        }
+
+        button:focus-visible,
+        input:focus-visible {
+            outline: 1px solid #fff;
+            outline-offset: 4px
+        }
+
+        #mic:before {
+            content: "○ "
+        }
+
+        #mic.on:before {
+            content: "● "
+        }
+
+        #heard {
+            flex: 1;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        dialog {
+            margin: auto;
+            width: min(720px, 90vw);
+            max-height: 75vh;
+            padding: 40px;
+            background: #000;
+            color: #fff;
+            border: 1px solid #fff;
+            white-space: pre-wrap;
+            line-height: 2
+        }
+
+        @media(max-width:700px) {
+            input {
+                width: 100px
+            }
+
+            #full,
+            #fs {
+                display: none
+            }
+        }
+
+        .katex {
+            letter-spacing: 0;
+            font-feature-settings: normal
+        }
+
+        .math {
+            font-size: 1.4em
+        }
+
+        .katex-display {
+            margin: .3em 0
+        }
+
+        .chart svg {
+            display: block;
+            width: 100%;
+            height: calc(100% - 3.4em);
+            fill: #fff;
+            font-size: 20px
+        }
+
+        svg.c.on {
+            animation: draw 3s ease-in-out both
+        }
+
+        @keyframes draw {
+            from {
+                clip-path: inset(0 100% 0 0)
+            }
+
+            to {
+                clip-path: inset(0)
+            }
+        }
+
+        #view {
+            inset: 0 0 108px
+        }
+
+        #bar {
+            height: 108px;
+            flex-wrap: wrap;
+            align-content: center;
+            gap: 10px 20px
+        }
+
+        #heard {
+            flex-basis: 45%
+        }
+
+        .seg button {
+            padding: 4px 9px;
+            border: 1px solid #ffffff50;
+            margin-left: -1px
+        }
+
+        button[aria-pressed=true] {
+            background: #fff;
+            color: #000
+        }
+
+        body.inv {
+            filter: invert(1)
+        }
+
+        html {
+            background: #000
+        }
+
+        #fx,
+        #wait {
+            position: absolute;
+            inset: 0;
+            width: 1600px;
+            height: 900px;
+            pointer-events: none;
+            stroke: #fff;
+            fill: none;
+            overflow: visible
+        }
+
+        #wait {
+            opacity: 0;
+            transition: opacity .6s
+        }
+
+        .waiting #wait {
+            opacity: .55
+        }
+
+        #wait line {
+            stroke-dasharray: 1;
+            animation: weave 3.6s ease-in-out infinite
+        }
+
+        @keyframes weave {
+            0% {
+                stroke-dashoffset: 1
+            }
+
+            45%,
+            60% {
+                stroke-dashoffset: 0
+            }
+
+            100% {
+                stroke-dashoffset: -1
+            }
+        }
+
+        .vert #lead,
+        .vert .b:not(.chart):not(.table) {
+            writing-mode: vertical-rl
+        }
+
+        .vert.thesis #lead {
+            height: 470px
+        }
+
+        .vert li:before {
+            display: none
+        }
+
+        .vert .steps ol {
+            display: block
+        }
+
+        .b {
+            cursor: pointer
+        }
+
+        .b.main {
+            font-weight: 500;
+            border-top-width: 3px
+        }
+
+        svg.c.on .bar {
+            transform-box: fill-box;
+            transform-origin: bottom;
+            animation: grow 1.4s cubic-bezier(.16, 1, .3, 1) both
+        }
+
+        @keyframes grow {
+            from {
+                transform: scaleY(0)
+            }
+        }
+
+        svg.c.on .slice {
+            transform-origin: 220px 220px;
+            animation: slice 1.2s cubic-bezier(.16, 1, .3, 1) both
+        }
+
+        @keyframes slice {
+            from {
+                opacity: 0;
+                transform: rotate(-90deg) scale(.2)
+            }
+        }
+
+        #refs {
+            position: absolute;
+            left: 112px;
+            top: 800px;
+            width: 1376px;
+            height: 88px;
+            overflow: hidden;
+            line-height: 1.45;
+            border-top: 1px solid #ffffff40
+        }
+
+        #refs:empty {
+            display: none
+        }
+
+        #refs a {
+            display: block;
+            color: #fff;
+            text-decoration: none;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .ai #rule {
+            display: none
+        }
+
+        textarea {
+            display: block;
+            width: 100%;
+            margin: 16px 0;
+            padding: 12px;
+            background: #000;
+            color: #fff;
+            border: 1px solid #fff;
+            font: inherit;
+            line-height: 1.8
+        }
+
+        #ed button {
+            margin-right: 24px
+        }
+    </style>
+</head>
+
+<body>
+    <div id="view">
+        <div id="stage">
+            <div id="slide">
+                <svg id="wait" viewBox="0 0 1600 900"></svg>
+                <div id="title"></div>
+                <div id="rule"></div>
+                <div id="lead"></div>
+                <div id="refs"></div>
+            </div><svg id="fx" viewBox="0 0 1600 900"></svg>
+        </div>
+    </div>
+    <div id="bar">
+        <button id="mic">音声入力を開始</button>
+        <div id="heard" aria-live="polite">ボタンを押して、知りたいことを話してください</div>
+        <input id="text" placeholder="文字でも入力できます" aria-label="質問を入力">
+        <span class="seg" id="chars" aria-label="文字数">字数 <button data-n="0" aria-pressed="true">自動</button><button
+                data-n="100">100</button><button data-n="200">200</button><button data-n="400">400</button><button
+                data-n="800">800</button></span>
+        <button id="layout">構成：自動</button><button id="graph">グラフ：自動</button><button id="vert"
+            aria-pressed="false">縦書き</button><button id="inv" aria-pressed="false">反転</button>
+        <button id="edit">データ</button>
+        <button id="full">原文</button><button id="fs">全画面</button>
+    </div>
+    <dialog id="ed">
+        <p>1行に1件「項目=数値」の形で入力してください。単位は「単位=%」の行で指定します。</p>
+        <textarea id="nums" rows="10" aria-label="グラフの数値" placeholder="単位=%&#10;火力=70&#10;再エネ=22&#10;原子力=8"></textarea>
+        <button id="make">表とグラフを作成</button> <button id="close">閉じる</button>
+    </dialog>
+    <dialog id="dlg" onclick="this.close()"></dialog>
+    <script>
+        const $ = s => document.querySelector(s), slide = $('#slide');
+        const anim = (el, frames, o) => el.animate(frames, { duration: 900, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards', ...o });
+        const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const plain = s => s.split('\n').filter(l => !/AI\s*モードの会話|結論を一文、続けて/.test(l)).join('\n').replace(/⟦\d+⟧/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/`/g, '');
+        const cut = (s, n) => s.length > n ? s.slice(0, n) + '…' : s;
+        const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*+/g, '').replace(/[\uE000-\uF8FF]/g, c => tex(c));
+
+        /* ── 数式:先に退避し、表示の直前にKaTeXで組む ── */
+        let M = [];
+        function stash(src) {
+            M = [];
+            return src.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$(?!\s)([^$\n]*?[\\^_=A-Za-z][^$\n]*?)(?<!\s)\$/g,
+                (all, a, b, c, d) => { M.push({ t: (a ?? b ?? c ?? d).replace(/¦/g, '\\vert '), block: a != null || b != null, raw: all }); return String.fromCharCode(0xE000 + M.length - 1); });
+        }
+        function tex(ch) {
+            const m = M[ch.charCodeAt(0) - 0xE000]; if (!m) return '';
+            return window.katex ? katex.renderToString(m.t, { displayMode: m.block, throwOnError: false }) : esc(m.raw);
+        }
+
+        /* ── グラフ:表の数値と関数の式から作る ── */
+        function num(c) {
+            const t = c.replace(/[,*\s]|約/g, ''), m = t.match(/^(-?(?:\d+(?:\.\d+)?[兆億万]?)+)(.*)$/);
+            if (!m) return null;
+            let v = 0; for (const [, n, u] of m[1].replace('-', '').matchAll(/(\d+(?:\.\d+)?)([兆億万]?)/g)) v += n * ({ '兆': 1e12, '億': 1e8, '万': 1e4 }[u] || 1);
+            return { v: m[1][0] === '-' ? -v : v, unit: (m[2].match(/^(%|％|割|人|円|ドル|km²|km2|km|kg|トン|件|台|回|年|℃|度|倍|m|g)/) || [''])[0].replace('％', '%') };
+        }
+        function fromTable(rows) {
+            const [head, ...body_] = rows; const data = body_.filter(r => r.slice(1).some(c => num(c))); let unit = null; const cols = [];
+            for (let j = 1; j < head.length && cols.length < 3; j++) {
+                const v = data.map(r => num(r[j] || ''));
+                if (v.length < 2 || v.some(x => !x) || v[0].unit === '年' || (unit !== null && v[0].unit !== unit)) continue;
+                unit = v[0].unit; cols.push({ name: head[j], ys: v.map(x => x.v) });
+            }
+            if (!cols.length) return null;
+            const labels = data.map(r => r[0]);
+            return { labels, series: cols, unit, line: labels.every(l => /^\d{1,4}(年|月|$)/.test(l)) };
+        }
+        function fromFunctions(lines) {
+            if (!window.math || !lines.length) return null;
+            let a = -6.3, b = 6.3; const series = [], labels = [];
+            for (const l of lines.slice(0, 3)) {
+                const r = l.match(/(-?\d+(?:\.\d+)?)\s*(?:〜|～|~|から|≤x≤)\s*(-?\d+(?:\.\d+)?)/); if (r && +r[1] < +r[2]) { a = +r[1]; b = +r[2]; }
+                const e = l.split('=').slice(1).join('=').split(/[（、。]|\(x[:：は]|,\s*x/)[0]
+                    .replace(/[$`*]{1}(?=\s*$)|[$`]/g, '').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '(($1)/($2))')
+                    .replace(/\\cdot|\\times|×/g, '*').replace(/\\/g, '').replace(/[{]/g, '(').replace(/[}]/g, ')').replace(/\bln\b/g, 'log').trim();
+                try {
+                    const f = math.compile(e), ys = Array.from({ length: 241 }, (_, i) => { const y = f.evaluate({ x: a + (b - a) * i / 240 }); return typeof y === 'number' && isFinite(y) ? y : NaN; });
+                    if (ys.some(Number.isFinite)) series.push({ name: 'y = ' + e, ys });
+                } catch { }
+            }
+            return series.length ? { fn: true, line: true, labels: [a, b], series, unit: '' } : null;
+        }
+        const opt = { chars: 0, layout: '自動', graph: '自動', vert: false, pin: null };
+        let lastQ = '';
+        function fromList(secs) {
+            for (const x of secs) {
+                if (x.type !== 'list' && x.type !== 'steps') continue;
+                const r = x.items.map(i => i.replace(/\*/g, '').match(/^(.{1,20}?)\s*[:：]\s*((?:約)?\d.*)$/)).filter(Boolean).map(m => [m[1], m[2].split(/[（(、。]/)[0]]);
+                if (r.length > 1) { const d = fromTable([['', x.h || '値'], ...r]); if (d) return d; }
+            }
+            return null;
+        }
+        function fromData(line) {
+            const m = line && line.match(/データ\s*(?:[（(]([^）)]*)[）)])?\s*[:：](.+)$/); if (!m) return null;
+            const r = m[2].split(/[;；、]|,(?!\d{3})/).map(x => x.split(/[=＝]/)).filter(x => x.length === 2 && num(x[1])).map(([l, v]) => [l.trim(), String(num(v).v)]);
+            if (r.length < 2) return null;
+            const d = fromTable([['', m[1] || '値'], ...r]); if (d) d.unit = m[1] || ''; return d;
+        }
+        function fromProse(src) {
+            const r = [...src.matchAll(/([^、。\s：:|（()）*-]{2,12}?)(?:が|は|：|:)\s*約?(\d+(?:\.\d+)?)\s*[%％]/g)].map(m => [m[1], m[2] + '%']);
+            return r.length > 1 ? fromTable([['', '割合'], ...r]) : null;
+        }
+        const MM = 1600 / 338.7;
+        let SPEC = {}, sources = [];
+        const SPEC_RE = /(タイトル|結論|本文\d|グラフ|表|参考)\s*[=＝]\s*\[?\s*([\d.]+(?:\s*[,、，]\s*[\d.]+){3,4})/g;
+        function takeSpec(src) {
+            SPEC = {};
+            return src.split('\n').filter(l => {
+                const found = [...l.replace(/[*`]|mm/g, '').matchAll(SPEC_RE)];
+                for (const [, name, v] of found) {
+                    let [x, y, w, h, f] = v.split(/[,、，]/).map(Number);
+                    x = Math.min(Math.max(x, 0), 310); y = Math.min(Math.max(y, 0), 175);
+                    SPEC[name] = { r: [x, y, Math.min(Math.max(w, 25), 338.7 - x), Math.min(Math.max(h, 12), 190.5 - y)].map(n => n * MM), f: f ? Math.min(Math.max(f * MM, 14), 90) : 0 };
+                }
+                return !found.length && !/^\W*レイアウト\s*[:：]?\W*$/.test(l);
+            }).join('\n');
+        }
+        // 全要素の指定があり、重なりがない場合だけAIの配置を使う
+        function specFor(keys) {
+            const names = ['タイトル', '結論'], map = new Map(); let n = 0;
+            for (const k of keys) { const name = k.type === 'chart' ? 'グラフ' : k.type === 'table' && SPEC['表'] ? '表' : '本文' + (++n); map.set(k, SPEC[name]); names.push(name); }
+            if (sources.length) names.push('参考');
+            const all = names.map(x => SPEC[x]);
+            if (all.some(x => !x)) return null;
+            for (let i = 0; i < all.length; i++)for (let j = i + 1; j < all.length; j++) {
+                const [a, b, c, d] = all[i].r, [e, f, g, h] = all[j].r;
+                const o = Math.max(0, Math.min(a + c, e + g) - Math.max(a, e)) * Math.max(0, Math.min(b + d, f + h) - Math.max(b, f));
+                if (o > .08 * Math.min(c * d, g * h)) return null;
+            }
+            return map;
+        }
+        function place(el, p) { ['left', 'top', 'width', 'height'].forEach((k, i) => el.style[k] = p ? p.r[i] + 'px' : ''); }
+        function kindOf(d) {
+            if (opt.graph !== '自動') return opt.graph;
+            if (/円グラフ|割合|内訳|シェア|構成比/.test(lastQ)) return '円';
+            if (/棒グラフ/.test(lastQ)) return '棒';
+            if (/折れ線/.test(lastQ)) return '折れ線';
+            const sum = d.series[0].ys.reduce((a, b) => a + b, 0);
+            return /[%％]/.test(d.unit) && sum > 80 && sum < 105 ? '円' : d.line ? '折れ線' : '棒';
+        }
+        function pieSVG(d) {
+            let r = d.labels.map((l, i) => [l.replace(/\*/g, ''), d.series[0].ys[i]]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+            if (r.length > 6) r = [...r.slice(0, 5), ['その他', r.slice(5).reduce((a, x) => a + x[1], 0)]];
+            const total = r.reduce((a, x) => a + x[1], 0); let t = -Math.PI / 2, g = '';
+            r.forEach(([l, v], i) => {
+                const a = v / total * Math.PI * 2, P = u => `${220 + 200 * Math.cos(u)} ${220 + 200 * Math.sin(u)}`, op = 1 - i * .15;
+                g += (r.length === 1 ? `<circle class="slice" cx="220" cy="220" r="200"/>` : `<path class="slice" style="animation-delay:${i * .18}s" d="M220 220L${P(t)}A200 200 0 ${a > Math.PI ? 1 : 0} 1 ${P(t + a)}Z" fill-opacity="${op}" stroke="#000" stroke-width="3"/>`)
+                    + `<rect x="470" y="${70 + i * 55}" width="20" height="20" fill-opacity="${op}"/><text x="505" y="${87 + i * 55}">${esc(cut(l, 11))}　${(v / total * 100).toFixed(1)}%</text>`;
+                t += a;
+            });
+            return `<svg class="c" viewBox="0 0 800 440" role="img" aria-label="円グラフ">${g}<text x="470" y="425" font-size="15">表示項目の合計を100%とした比率</text></svg>`;
+        }
+        function chartSVG(d) {
+            const kind = kindOf(d);
+            if (!d.fn) { if (kind === '円' && d.series[0].ys.some(v => v > 0)) return pieSVG(d); d = { ...d, line: kind === '折れ線' }; }
+            const all = d.series.flatMap(x => x.ys).filter(Number.isFinite).sort((p, q) => p - q);
+            let lo = all[0], hi = all[all.length - 1];
+            if (d.fn) { const q = r => all[Math.floor(r * (all.length - 1))], span = (q(.95) - q(.05)) || 1; lo = Math.max(lo, q(.05) - span); hi = Math.min(hi, q(.95) + span); }
+            else { lo = Math.min(0, lo); hi = Math.max(0, hi); }
+            if (hi === lo) { hi++; lo--; }
+            const n = d.series[0].ys.length, Y = v => 390 - (v - lo) / (hi - lo) * 330, step = 680 / n;
+            const X = i => d.fn ? 90 + i / (n - 1) * 680 : 90 + step * (i + .5);
+            const f = v => new Intl.NumberFormat('ja', { notation: Math.abs(v) >= 1e4 ? 'compact' : 'standard', maximumFractionDigits: 2 }).format(v);
+            const txt = (x, y, t, a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}">${esc(String(t))}</text>`;
+            const ln = (x1, y1, x2, y2, o = .25) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" opacity="${o}"/>`;
+            const dash = ['', '10 8', '2 7'];
+            let g = '';
+            for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4; g += ln(90, Y(v), 770, Y(v), .2) + txt(80, Y(v) + 6, f(v), 'end'); }
+            if (lo < 0 && hi > 0) g += ln(90, Y(0), 770, Y(0), .8);
+            d.series.forEach((se, k) => {
+                if (d.line) {
+                    let path = '', pen = false;
+                    se.ys.forEach((v, i) => { if (v >= lo && v <= hi) { path += (pen ? 'L' : 'M') + X(i) + ' ' + Y(v); pen = true; } else pen = false; });
+                    g += `<path d="${path}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="${dash[k]}"/>`;
+                } else {
+                    const w = Math.min(60, step * .7 / d.series.length);
+                    se.ys.forEach((v, i) => { const x = X(i) + (k - d.series.length / 2) * w; g += `<rect class="bar" style="animation-delay:${i * .12}s" x="${x + 2}" y="${Math.min(Y(v), Y(0))}" width="${w - 4}" height="${Math.abs(Y(v) - Y(0))}" fill="#fff" fill-opacity="${[1, .55, .25][k]}"/>`; });
+                }
+                g += ln(90 + k * 230, 24, 120 + k * 230, 24, 1).replace('/>', ` stroke-width="3" stroke-dasharray="${dash[k]}" style="opacity:${d.line ? 1 : [1, .55, .25][k]}"/>`) + txt(128 + k * 230, 31, cut(se.name, 18), 'start');
+            });
+            if (d.fn) g += txt(90, 425, d.labels[0]) + txt(430, 425, 'x') + txt(770, 425, d.labels[1]);
+            else { const every = Math.ceil(n / 8); d.labels.forEach((l, i) => { if (i % every === 0) g += txt(X(i), 425, cut(l.replace(/\*/g, ''), Math.max(4, Math.floor(step * every / 22)))); }); }
+            if (d.unit) g += txt(90, 52, '単位：' + d.unit, 'start');
+            return `<svg class="c" viewBox="0 0 800 440" role="img" aria-label="グラフ">${g}</svg>`;
+        }
+
+        /* ── 解析:回答を「要素」に分解して重要度を付ける ── */
+        function parse(src) {
+            let lead = '', secs = [], cur = null, code = false;
+            const sec = (h, type) => (secs.push(cur = { h, type, items: [] }), cur);
+            const need = type => { if (!cur || (cur.type !== type && cur.items.length)) sec(cur && !cur.items.length ? cur.h : '', type); cur.type = type; return cur; };
+            const fns = []; let dataLine = '';
+            const text = stash(takeSpec(plain(src)).split('\n').filter(l => { const f = /データ\s*([（(][^）)]*[）)])?\s*[:：].*[=＝]/.test(l); if (f) dataLine = l; return !f; }).filter(l => { const f = /グラフ\s*[:：].*=/.test(l); if (f) fns.push(l.slice(l.search(/グラフ\s*[:：]/))); return !f; }).join('\n'));
+            for (const raw of text.split('\n')) {
+                const l = raw.trim(); let m;
+                if (l.startsWith('```')) { code = !code; continue; }
+                if (code) { need('code').items.push(raw.replace(/[\uE000-\uF8FF]/g, c => M[c.charCodeAt(0) - 0xE000]?.raw || '')); continue; }
+                if (!l || l === '---' || l.startsWith('-# ')) continue;
+                if (l.length === 1 && M[l.charCodeAt(0) - 0xE000]?.block) { sec('', 'math').items.push(l); cur = null; }
+                else if (m = l.match(/^#{1,4}\s+(.*)/)) sec(m[1].replace(/\*/g, ''), 'text');
+                else if (raw.includes('\t') && l.includes('\t')) { need('table').items.push(l.split('\t').map(c => c.trim())); }
+                else if (l.startsWith('|')) { if (!/^[|\s:-]+$/.test(l)) need('table').items.push(l.split('|').slice(1, -1).map(c => c.trim())); }
+                else if (m = l.match(/^\d+[.)]\s+(.*)/)) need('steps').items.push(m[1]);
+                else if (m = l.match(/^[-*・]\s+(.*)/)) need('list').items.push(m[1]);
+                else {
+                    const parts = l.match(/[^。！？]+[。！？]?/g) || [l];
+                    if (!lead && !secs.some(s => s.items.length)) lead = parts.shift();
+                    if (parts.length) parts.forEach(p => { if (!cur || cur.type !== 'text' || cur.items.length >= 3) sec(cur && !cur.items.length ? cur.h : '', 'text'); cur.items.push(p); });
+                }
+            }
+            secs = secs.filter(s => s.items.length);
+            secs.forEach((s, i) => {
+                const t = s.items.flat().join('');
+                s.key = s.h || s.type + i;
+                s.score = 1 + Math.min(t.length / 120, 2) + (t.match(/\*\*/g) || []).length * .15 + (/重要|ポイント|結論|特徴|まとめ/.test(s.h) ? 1.5 : 0) + (s.type === 'table' || s.type === 'steps' ? 1 : 0) - i * .12;
+            });
+            const table = secs.find(x => x.type === 'table');
+            const data = chartData || fromData(dataLine) || (table && fromTable(table.items)) || fromList(secs) || (/グラフ|割合|内訳|シェア/.test(lastQ) && fromProse(src)) || fromFunctions(fns.filter(l => /=.*x/.test(l)));
+            secs.forEach(x => { if (x.type === 'math') x.score = 2.5; });
+            if (chartData) {
+                const i = secs.findIndex(x => x.type === 'table'); if (i >= 0) secs.splice(i, 1);
+                const d = chartData;
+                secs.push({ key: 'datatable', type: 'table', h: 'データ', score: 8, items: [['項目', d.unit || '値'], ...d.labels.map((l, j) => [l, d.series[0].ys[j].toLocaleString('ja')])] });
+            }
+            if (data) secs.push({ key: 'chart', type: 'chart', h: data.fn ? '関数のグラフ' : (table && table.h) || 'グラフ', items: [], data, score: 9 });
+            const n = !data && src.replace(/[*,]/g, '').match(/(?:約)?(\d+(?:\.\d+)?)\s?(%|％|兆円|億円|万円|億人|万人|億|万|km|kg|℃|倍|光年)/);
+            if (n && secs.length < 5) secs.push({ key: 'fig', type: 'fig', h: '', items: [n[1], n[2]], score: 1 });
+            return { lead, secs };
+        }
+
+        /* ── テンプレートと黄金分割レイアウト ── */
+        function split(list, x, y, w, h, out) {
+            if (list.length === 1) { out.set(list[0], [x, y, w, h]); return out; }
+            const total = list.reduce((a, s) => a + s.score, 0); let k = 0, sum = 0;
+            while (k < list.length - 1 && sum < total * .45) sum += list[k++].score;
+            const r = Math.min(.618, Math.max(.382, sum / total)), g = 14;
+            if (w > h * 1.5) { const a = (w - g) * r; split(list.slice(0, k), x, y, a, h, out); split(list.slice(k), x + a + g, y, w - a - g, h, out); }
+            else { const a = (h - g) * r; split(list.slice(0, k), x, y, w, a, out); split(list.slice(k), x, y + a + g, w, h - a - g, out); }
+            return out;
+        }
+        function choose(secs) {
+            const sorted = [...secs].sort((a, b) => b.score - a.score).slice(0, 5);
+            if (!sorted.length) return { name: 'thesis', label: '命題', rects: new Map() };
+            const chart = sorted.find(s => s.type === 'chart');
+            if (chart) {
+                const rest = sorted.filter(s => s !== chart).slice(0, 3), rects = new Map([[chart, [80, 392, rest.length ? 900 : 1440, 468]]]);
+                rest.forEach((s, i) => { const h = (468 - 14 * (rest.length - 1)) / rest.length; rects.set(s, [994, 392 + i * (h + 14), 526, h]); });
+                return { name: 'graph', rects, main: chart };
+            }
+            const wide = sorted.find(s => s.type === 'table') || sorted.find(s => s.type === 'steps' && s.items.length >= 3);
+            if (wide) {
+                const rest = sorted.filter(s => s !== wide).slice(0, 3), rects = new Map();
+                rects.set(wide, [80, 392, 1440, rest.length ? 290 : 468]);
+                rest.forEach((s, i) => { const w = (1440 - 14 * (rest.length - 1)) / rest.length; rects.set(s, [80 + i * (w + 14), 696, w, 164]); });
+                return { name: wide.type, label: wide.type === 'table' ? '比較行列' : '順序列', rects, main: wide };
+            }
+            return { name: 'golden', label: '黄金分割', rects: split(sorted, 80, 392, 1440, 468, new Map()), main: sorted[0] };
+        }
+        function body(s) {
+            if (s.type === 'fig') return `<span class="fig" data-n="${s.items[0]}">${s.items[0]}</span>${s.items[1]}`;
+            const h = s.h ? `<h2>${md(cut(s.h, 32))}</h2>` : '';
+            if (s.type === 'chart') return h + chartSVG(s.data);
+            if (s.type === 'math') return md(s.items[0]);
+            if (s.type === 'table') return h + '<table>' + s.items.slice(0, 10).map(r => '<tr>' + r.slice(0, 5).map(c => `<td>${md(cut(c, 40))}</td>`).join('') + '</tr>').join('') + '</table>';
+            if (s.type === 'code') return h + `<pre>${esc(s.items.slice(0, 9).join('\n'))}</pre>`;
+            const tag = s.type === 'steps' ? 'ol' : 'ul';
+            return h + `<${tag}>` + s.items.slice(0, 8).map(i => `<li>${md(cut(i, 400))}</li>`).join('') + `</${tag}>`;
+        }
+        function fit(el, max, min = 12) { let f = max; el.style.fontSize = f + 'px'; while (f > min && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) el.style.fontSize = (--f) + 'px'; }
+
+        /* ── 一文字ずつの生成 ── */
+        function wrap(el) {
+            const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), list = [];
+            el.querySelectorAll('.katex').forEach(k => k.classList.add('c'));
+            while (w.nextNode()) if (!w.currentNode.parentElement.closest('.katex,svg')) list.push(w.currentNode);
+            list.forEach(n => n.replaceWith(...[...n.textContent].map(c => { const e = document.createElement('span'); e.className = 'c'; e.textContent = c; return e; })));
+        }
+        // 内容を差し替える。すでに表示した共通部分はそのまま残す
+        function write(el, html) {
+            if (el.dataset.v === html) return;
+            const before = el.textContent;
+            el.dataset.v = html; el.innerHTML = html; wrap(el);
+            const after = el.textContent; let same = 0;
+            while (same < before.length && before[same] === after[same]) same++;
+            el._n = Math.min(el._n || 0, same);
+            el.querySelectorAll('.c').forEach((c, i) => { if (i < el._n) c.classList.add('on'); });
+            if (el._n) el.classList.add('live');
+        }
+        let queue = [], cursor = null;
+        setInterval(() => {
+            for (const el of queue) {
+                const c = el.querySelectorAll('.c')[el._n || 0];
+                if (!c) continue;
+                cursor?.classList.remove('cur');
+                el.classList.add('live'); c.classList.add('on', 'cur'); cursor = c; el._n = (el._n || 0) + 1;
+                return;
+            }
+        }, 45);
+
+        /* ── 構成と直線の演出 ── */
+        const LAYOUTS = ['自動', '黄金分割', '列', '段', '主役', '非対称'];
+        function arrange(t) {
+            if (!t.rects.size) return t;
+            const keys = [...t.rects.keys()], main = keys.find(k => k.key === opt.pin) || t.main;
+            if (opt.layout === '自動') {
+                if (main !== t.main) { const a = t.rects.get(main); t.rects.set(main, t.rects.get(t.main)); t.rects.set(t.main, a); t.main = main; }
+                return t;
+            }
+            const list = [main, ...keys.filter(k => k !== main)], n = list.length, r = new Map();
+            if (opt.layout === '黄金分割') split(list, 80, 392, 1440, 468, r);
+            else list.forEach((k, i) => {
+                const W = (1440 - 14 * (n - 1)) / n, H = (468 - 14 * (n - 1)) / n, h = (468 - 14 * (n - 2)) / (n - 1 || 1), w = (1440 - 14 * (n - 2)) / (n - 1 || 1);
+                if (opt.layout === '列') r.set(k, [80 + i * (W + 14), 392, W, 468]);
+                else if (opt.layout === '段') r.set(k, [80, 392 + i * (H + 14), 1440, H]);
+                else if (opt.layout === '主役') r.set(k, n === 1 ? [80, 392, 1440, 468] : i ? [80 + (i - 1) * (w + 14), 706, w, 154] : [80, 392, 1440, 300]);
+                else r.set(k, n === 1 ? [520, 392, 1000, 468] : i ? [80, 392 + (i - 1) * (h + 14), 420, h] : [520, 392, 1000, 468]);
+            });
+            return { ...t, rects: r, main };
+        }
+        function line(x1, y1, x2, y2, delay) {
+            const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            Object.entries({ x1, y1, x2, y2, pathLength: 1, 'stroke-dasharray': 1 }).forEach(a => l.setAttribute(...a));
+            $('#fx').append(l);
+            anim(l, [{ strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, opacity: 1, offset: .4 }, { strokeDashoffset: 0, opacity: .7, offset: .65 }, { strokeDashoffset: -1, opacity: 0 }], { duration: 1900, delay, fill: 'both' }).onfinish = () => l.remove();
+        }
+        function frameLines([x, y, w, h], d) { line(-400, y, 2000, y, d); line(2000, y + h, -400, y + h, d + 90); line(x, -300, x, 1200, d + 180); line(x + w, 1200, x + w, -300, d + 270); }
+        $('#wait').innerHTML = Array.from({ length: 36 }, (_, i) => { const u = i / 35; return `<line x1="${80 + u * 1440}" y1="860" x2="1520" y2="${860 - u * 560}" pathLength="1" style="animation-delay:${i * .045}s"/><line x1="${1520 - u * 1440}" y1="290" x2="80" y2="${290 + u * 560}" pathLength="1" style="animation-delay:${i * .045 + 1}s"/>`; }).join('');
+
+        /* ── 数値だけのデータから表とグラフを組み立てる ── */
+        let chartData = null;
+        function parseData(src) {
+            let unit = ''; const rows = new Map();
+            const lines = src.replace(/⟦\d+⟧|\*|`|約/g, '').split(/\n|[;；、]|,(?!\d{3}(?!\d))/);
+            for (let l of lines) {
+                l = l.trim().replace(/^(?:[-・•]|\d+[.)](?=\s))\s*/, '').replace(/^\|\s*|\s*\|$/g, '');
+                let m = l.match(/^単位\s*[=＝:：|\t]\s*(.+)$/); if (m) { unit = m[1].trim(); continue; }
+                m = l.match(/^(.{1,24}?)(?:\s*[=＝:：|\t]\s*|\s+)(-?\d[\d,.兆億万]*)\s*([^\d\s（(|]{0,6})/);
+                if (!m) continue;
+                const n = num(m[2]); if (!n || !isFinite(n.v)) continue;
+                rows.set(m[1].trim(), n.v); unit = unit || m[3].replace('％', '%');
+            }
+            if (rows.size < 2) return null;
+            const labels = [...rows.keys()].slice(0, 24), ys = labels.map(k => rows.get(k));
+            return { labels, unit, series: [{ name: unit ? '値（' + unit + '）' : '値', ys }], line: labels.every(l => /^\d{4}(年度?)?$/.test(l)) };
+        }
+
+        /* ── 描画 ── */
+        const nodes = new Map(), T = $('#title'), L = $('#lead');
+        function resize() { const s = Math.min(innerWidth / 1600, (innerHeight - 108) / 900); $('#stage').style.transform = `scale(${s}) translate(-800px,-450px)`; }
+        addEventListener('resize', resize); resize();
+        function render(text) {
+            slide.classList.remove('waiting');
+            const { lead, secs } = parse(text + '\n' + layoutText);
+            if (Object.keys(SPEC).length) { const i = secs.findIndex(x => x.type === 'fig'); if (i >= 0) secs.splice(i, 1); }
+            let t = choose(secs);
+            const ai = opt.layout === '自動' && !opt.pin ? specFor([...t.rects.keys()]) : null;
+            if (!ai) {
+                // 指定が使えないときは、質問ごとに異なる構成を選ぶ
+                const manual = opt.layout, h = [...lastQ].reduce((a, c) => a + c.charCodeAt(0), 0);
+                if (manual === '自動' && t.name === 'golden' && !opt.pin) opt.layout = LAYOUTS[1 + h % 5];
+                t = arrange(t); opt.layout = manual;
+            }
+            slide.className = t.name + (opt.vert ? ' vert' : '') + (ai ? ' ai' : '');
+            place(T, ai && SPEC['タイトル']); place(L, ai && SPEC['結論']);
+            if (ai && SPEC['タイトル']) { let f = SPEC['タイトル'].f || 64; T.style.fontSize = f + 'px'; while (f > 18 && T.firstChild.offsetHeight > T.clientHeight) T.style.fontSize = (f -= 2) + 'px'; }
+            write(L, md(cut(lead, 300))); fit(L, ai && SPEC['結論'].f || (t.name === 'thesis' ? 52 : 28));
+            const alive = new Set(); queue = [T, L];
+            for (const [s, [ax, ay, aw, ah]] of t.rects) {
+                const k = sources.length ? .86 : 1;
+                const [x, y, w, h] = ai ? ai.get(s).r : [ax + 32, 392 + (ay - 392) * k + 16, aw - 32, ah * k - 16];
+                alive.add(s.key);
+                let el = nodes.get(s.key);
+                const old = el && [el.offsetLeft, el.offsetTop];
+                if (!el) { el = document.createElement('div'); nodes.set(s.key, el); slide.append(el); el.onclick = () => { opt.pin = s.key; render(answer); }; }
+                el.className = `b ${s.type}${el._n ? ' live' : ''}`;
+                Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+                if (!old || Math.abs(old[0] - x) > 2 || Math.abs(old[1] - y) > 2) {
+                    frameLines([x, y, w, h], alive.size * 140);
+                    if (old) anim(el, [{ transform: `translate(${old[0] - x}px,${old[1] - y}px)` }, { transform: 'none' }], { duration: 1000 });
+                }
+                write(el, body(s)); fit(el, ai && ai.get(s).f || (s === t.main ? 26 : 22));
+                queue.push(el);
+            }
+            const R = $('#refs'); place(R, ai && SPEC['参考']);
+            write(R, sources.slice(0, 4).map((x, i) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${i + 1}. ${esc(cut(x.title || x.site || '無題', 40))} — ${esc(x.url)}</a>`).join(''));
+            fit(R, 15, 9); queue.push(R);
+            nodes.forEach((el, k) => { if (!alive.has(k)) { nodes.delete(k); el.remove(); } });
+        }
+        function newSlide(q) {
+            nodes.forEach(el => el.remove()); nodes.clear();
+            slide.className = '';
+            for (const el of [T, L]) { el.innerHTML = ''; delete el.dataset.v; el._n = 0; }
+            write(T, '<div>' + esc(cut(q, 42)) + '</div>');
+            let f = 64; T.style.fontSize = f + 'px'; while (f > 32 && T.firstChild.offsetHeight > 170) T.style.fontSize = (f -= 2) + 'px';
+            queue = [T]; opt.pin = null; SPEC = {}; sources = [];
+            const R = $('#refs'); R.innerHTML = ''; delete R.dataset.v; R._n = 0; place(R); place(L); place(T);
+            for (let i = 0; i < 14; i++)line(i % 2 ? -400 : 2000, i * 68, i % 2 ? 2000 : -400, 900 - i * 68, i * 55);
+            anim($('#rule'), [{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 1600 });
+        }
+
+        /* ── 操作 ── */
+        const redraw = () => { if (answer) render(answer); };
+        function setChars(n) { opt.chars = n; document.querySelectorAll('#chars button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === n)); if (lastQ) ask(lastQ); }
+        function setLayout(v) { opt.layout = v; $('#layout').textContent = '構成：' + v; redraw(); }
+        function setGraph(v) {
+            opt.graph = v; $('#graph').textContent = 'グラフ：' + v; redraw();
+            if (answer && v !== '自動' && !nodes.has('chart')) if (ctrl && !slide.classList.contains('waiting')) askData(lastQ, ctrl);
+        }
+        function toggle(id, on) { $('#' + id).setAttribute('aria-pressed', on); if (id === 'vert') { opt.vert = on; redraw(); } else document.body.classList.toggle('inv', on); }
+        const next = (list, v) => list[(list.indexOf(v) + 1) % list.length];
+        document.querySelectorAll('#chars button').forEach(b => b.onclick = () => setChars(+b.dataset.n));
+        $('#layout').onclick = () => setLayout(next(LAYOUTS, opt.layout));
+        $('#graph').onclick = () => setGraph(next(['自動', '棒', '円', '折れ線'], opt.graph));
+        for (const id of ['vert', 'inv']) $('#' + id).onclick = e => toggle(id, e.target.getAttribute('aria-pressed') !== 'true');
+        // 短い命令だけを操作として扱い、それ以外は質問にする
+        function command(q) {
+            const c = q.replace(/[\s、。]|^(これ|それ)を/g, '').replace(/(に|で)?(して(ください)?|表示して|変えて|お願い)$/, '');
+            let m;
+            if (m = c.match(/^(棒|円|折れ線)グラフ$/)) setGraph(m[1]);
+            else if (m = c.match(/^(\d{2,4})(文)?字(以内|程度)?$/)) setChars(+m[1]);
+            else if (/^(別の|次の)(レイアウト|構成)$/.test(c)) setLayout(next(LAYOUTS, opt.layout));
+            else if (LAYOUTS.includes(c.replace(/(レイアウト|構成)$/, ''))) setLayout(c.replace(/(レイアウト|構成)$/, ''));
+            else if (/^(縦|横)書き$/.test(c)) toggle('vert', c[0] === '縦');
+            else if (/^(白黒)?反転$/.test(c)) toggle('inv', !document.body.classList.contains('inv'));
+            else return false;
+            return true;
+        }
+        const input = q => { if (!command(q)) ask(q); };
+
+        /* ── サーバー通信 ── */
+        let ctrl = null, answer = '';
+        const say = s => $('#heard').textContent = s;
+        let layoutText = '';
+        // 配置は回答の表示後に別の通信で依頼する。失敗しても回答には影響しない
+        async function fetchDone(query, signal) {
+            const res = await fetch('/api/ask', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, lang: 'ja' }) });
+            if (!res.ok) throw new Error('サーバーエラー ' + res.status);
+            const ev = (await res.text()).split('\n\n').filter(e => e.startsWith('data: ')).map(e => JSON.parse(e.slice(6)));
+            const err = ev.find(o => o.error); if (err) throw new Error(err.error);
+            return ev.find(o => o.done)?.text || '';
+        }
+        const wantsData = q => /グラフ|割合|内訳|推移|比較|シェア|構成比|ランキング|表(で|に)/.test(q) && !/関数|サイン|コサイン|[xy]\s*=/.test(q);
+        // 数値だけを回答させる。失敗したら聞き方を変えてもう一度
+        async function askData(q, me) {
+            const asks = [`${q}　数値データだけを答えて。説明は不要。最初の行は「単位=○」、以降は1行に1件「項目=数値」`,
+            `${q.replace(/(を)?(円|棒|折れ線)?グラフ(で|にして)?.*$/, '')}の統計の数値を、項目と数値の2列の表だけで教えて`];
+            say('グラフ用の数値を取得しています');
+            for (const a of asks) {
+                try {
+                    const d = parseData(await fetchDone(a, me.signal));
+                    if (me !== ctrl) return;
+                    if (d) { chartData = d; answer = answer || ' '; render(answer); say('次の言葉をどうぞ'); return; }
+                } catch (e) { if (e.name === 'AbortError') return; console.warn(e); }
+            }
+            say('数値を取得できませんでした。「データ」ボタンから入力できます');
+        }
+        async function askLayout(q, me) {
+            const names = ['タイトル', '結論']; let n = 0;
+            nodes.forEach((el, k) => names.push(k === 'chart' ? 'グラフ' : '本文' + (++n)));
+            if (sources.length) names.push('参考');
+            try {
+                const t = await fetchDone(`「${q}」のスライドを横338mm×縦190mmで設計してください。要素は${names.join('、')}。重ならないように、「レイアウト: 要素名=左,上,幅,高さ,文字高; …」の形でmmの数値を1行で答えてください`, me.signal);
+                if (me !== ctrl) return;
+                layoutText = t.split('\n').filter(l => /[=＝]\s*\[?\s*\d/.test(l)).join('\n');
+                if (layoutText) render(answer);
+            } catch (e) { console.warn('配置の取得に失敗', e); }
+        }
+        async function ask(q) {
+            ctrl?.abort(); const me = ctrl = new AbortController();
+            answer = ''; layoutText = ''; chartData = null; const wanted = q.match(/(円|棒|折れ線)グラフ/);
+            if (wanted || q !== lastQ) { opt.graph = wanted ? wanted[1] : '自動'; $('#graph').textContent = 'グラフ：' + opt.graph; }
+            lastQ = q; newSlide(q); slide.classList.add('waiting'); say(`「${q}」を調べています`);
+            try {
+                const res = await fetch('/api/ask', {
+                    method: 'POST', signal: me.signal, headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: q + '（結論を一文、続けて見出しと箇条書きで簡潔に' + (/グラフ|割合|内訳|推移|比較|シェア/.test(q) || opt.graph !== '自動' ? '。数値は表で' : '') + (opt.chars ? '。約' + opt.chars + '字で' : '') + '）', lang: 'ja' })
+                });
+                if (!res.ok) throw new Error('サーバーエラー ' + res.status);
+                const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '';
+                for (; ;) {
+                    const { value, done } = await rd.read(); if (done) break;
+                    buf += dec.decode(value, { stream: true });
+                    const ev = buf.split('\n\n'); buf = ev.pop();
+                    for (const e of ev) {
+                        if (!e.startsWith('data: ')) continue;
+                        const o = JSON.parse(e.slice(6));
+                        if (o.error) throw new Error(o.error);
+                        if (o.status === 'captcha') say('開いたブラウザ画面でCAPTCHAを解いてください');
+                        if (o.done && me === ctrl) {
+                            answer = o.text; sources = (o.sources || []).filter(x => /^https?:\/\//.test(x.url)); try { render(answer); say('次の言葉をどうぞ'); (wantsData(q) || opt.graph !== '自動' ? askData(q, me) : Promise.resolve()).then(() => { if (me === ctrl) askLayout(q, me); }); }
+                                catch (err) { console.error(err); slide.classList.remove('waiting'); $('#lead').textContent = answer; say('整形に失敗したため原文を表示しています：' + err.message); }
+                        }
+                    }
+                }
+            } catch (e) { if (e.name !== 'AbortError' && (slide.classList.remove('waiting'), true)) say('取得できませんでした。' + e.message); }
+        }
+
+        /* ── 音声認識:常時待機 ── */
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let rec, listening = false, pending = '', wait;
+        if (SR) {
+            rec = new SR(); rec.lang = 'ja-JP'; rec.continuous = true; rec.interimResults = true;
+            rec.onresult = e => {
+                let interim = '';
+                for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; r.isFinal ? pending += r[0].transcript : interim += r[0].transcript; }
+                say(pending + interim); clearTimeout(wait);
+                // 1.2秒の沈黙で一つの質問として確定
+                if (pending && !interim) wait = setTimeout(() => { const q = pending.trim(); pending = ''; if (q.length > 1) input(q); }, 1200);
+            };
+            rec.onerror = e => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) { setMic(false); say('マイクを使えません。ブラウザの許可とマイク接続を確認してください'); } else if (e.error === 'network') say('音声認識の通信に失敗しました。再接続します'); };
+            rec.onend = () => { if (listening) setTimeout(() => { try { listening && rec.start() } catch { } }, 300); };
+        } else { $('#mic').disabled = true; say('このブラウザは音声認識に未対応です。ChromeかEdgeで開いてください'); }
+        function setMic(on) {
+            listening = on; $('#mic').classList.toggle('on', on); $('#mic').textContent = on ? '待機中（押すと停止）' : '音声入力を開始';
+            try { on ? rec.start() : rec.stop() } catch { }
+        }
+        $('#mic').onclick = () => setMic(!listening);
+        $('#text').onkeydown = e => { const v = e.target.value.trim(); if (e.key === 'Enter' && !e.isComposing && v) { e.target.value = ''; input(v); } };
+        $('#edit').onclick = () => { $('#nums').value = chartData ? ['単位=' + chartData.unit, ...chartData.labels.map((l, i) => l + '=' + chartData.series[0].ys[i])].join('\n') : ''; $('#ed').showModal(); };
+        $('#close').onclick = () => $('#ed').close();
+        $('#make').onclick = () => {
+            const d = parseData($('#nums').value);
+            if (!d) { $('#nums').setCustomValidity('「項目=数値」を2行以上入力してください'); $('#nums').reportValidity(); $('#nums').setCustomValidity(''); return; }
+            chartData = d; answer = answer || ' '; slide.classList.remove('waiting'); render(answer); $('#ed').close();
+        };
+        $('#full').onclick = () => { $('#dlg').textContent = answer ? plain(answer) + '\n\n参考資料\n' + sources.map(x => (x.title || x.site || '') + '\n' + x.url).join('\n') : 'まだ回答がありません'; $('#dlg').showModal(); };
+        $('#fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+        document.fonts.ready.then(() => { if (!ctrl) newSlide('何を、知りたいですか'); });
+    </script>
+</body>
+
+</html>
